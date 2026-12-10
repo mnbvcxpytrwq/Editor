@@ -123,10 +123,10 @@ That's why I don't have any rest days cause it is actually quite simple I'm not 
 
 when I was younger I did the bodybuilding splits like [
     { chest, shoulders (everything except rear delts), triceps },
-    { back, (rear delts specifically), biceps, traps }
-    { legs, abs }
+    { back, (rear delts specifically), biceps, traps },
+    { legs, abs },
     { chest, shoulders (everything except rear delts), triceps },
-    { back, (rear delts specifically), biceps, traps }
-    { legs, abs }
-    { rest }
+    { back, (rear delts specifically), biceps, traps },
+    { legs, abs },
+    { rest },
 ]
