@@ -130,3 +130,5 @@ when I was younger I did the bodybuilding splits like [
     { legs, abs },
     { rest },
 ]
+
+^ this is also called push, pull, legs
