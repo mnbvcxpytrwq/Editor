@@ -186,3 +186,30 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
 - [ ] EditKind.RemoveTextNoBatching
     - [ ] simple
     - [ ] complex
+
+
+
+
+
+
+simple/complex doesn't mean anything, it is a behavioral trick for productivity and focus
+
+If you only have 1 checkbox you get anxiety because you can never check off that box until the task is completely finished.
+You don't want to just make infinite amount of checkboxes though to where they become meaningless.
+
+It's just that you want one layer of checkboxes beyond 1.
+
+This way there is 0 procrastination because the "simple" case is whatever I want it to be.
+
+I can choose to complete the "simple" and "complex" case for a task back to back.
+
+Or I can choose to do a "simple" case, then move to some other task's "simple case".
+
+But all in all, even if you just do all the "simple cases" you've now just looked at all the related code of the related tasks
+and have made an edit to that code with enough understanding as to not break anything.
+
+Once you've done that the "complex" (whatever it might be) becomes clear.
+
+
+
+
