@@ -118,3 +118,15 @@ Same with shoulders and traps.
 I pretty much have an intentional progressive overload on my flat bench with dumbbells.
 And then everything else I just feel out the pump and what works.
 That's why I don't have any rest days cause it is actually quite simple I'm not doing anything too crazy
+
+=====
+
+when I was younger I did the bodybuilding splits like [
+    { chest, shoulders (everything except rear delts), triceps },
+    { back, (rear delts specifically), biceps, traps }
+    { legs, abs }
+    { chest, shoulders (everything except rear delts), triceps },
+    { back, (rear delts specifically), biceps, traps }
+    { legs, abs }
+    { rest }
+]
