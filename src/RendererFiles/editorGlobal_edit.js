@@ -5246,7 +5246,7 @@ function render_do_DuplicateOrPaste() {
         else ringBufferIndex = (ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
 
-        const insertionCount = linesInsertedCount;
+        const insertionCountOfLines = linesInsertedCount;
         //if (insertionCount === 0) { return; }
 
         const final_ringBufferIndexItem = get_final_ringBufferIndex();
@@ -5257,28 +5257,28 @@ function render_do_DuplicateOrPaste() {
         // you can just "do nothing" so to speak (you need to "update the scrollbar" still / etc...) and you've already "update the scrollbar"ed so you just return.
         if (ringBufferIndex === final_ringBufferIndexItem) { return; }
 
-        // If insertion count completely shifts visible TreeViewNodes that exist under the expanded TreeViewNode off screen you can just redraw every node below the one that was expanded.
-        // TODO: determine a more optimized way to calculate this than just looping over and over.
-        let availableRingBufferNodesVisuallyAfterExpandedOne = 0;
-        for (let n_index = ringBufferIndex;;) {
-            availableRingBufferNodesVisuallyAfterExpandedOne++;
-            n_index = n_index + 1;
-            if (n_index >= virtualCount) {
-                n_index -= virtualCount;
+        if (insertionCountOfLines > 0) {
+            // If insertion count completely shifts visible TreeViewNodes that exist under the expanded TreeViewNode off screen you can just redraw every node below the one that was expanded.
+            // TODO: determine a more optimized way to calculate this than just looping over and over.
+            let availableRingBufferNodesVisuallyAfterExpandedOne = 0;
+            for (let n_index = ringBufferIndex;;) {
+                availableRingBufferNodesVisuallyAfterExpandedOne++;
+                n_index = n_index + 1;
+                if (n_index >= virtualCount) {
+                    n_index -= virtualCount;
+                }
+                if (n_index === final_ringBufferIndexItem) {
+                    break;
+                }
             }
-            if (n_index === final_ringBufferIndexItem) {
-                break;
+            
+            const next_ringBufferIndex = ringBufferIndex + 1;
+            if (next_ringBufferIndex >= virtualCount) {
+                next_ringBufferIndex -= virtualCount;
             }
-        }
 
-        const next_ringBufferIndex = ringBufferIndex + 1;
-        if (next_ringBufferIndex >= virtualCount) {
-            next_ringBufferIndex -= virtualCount;
-        }
-
-        if (insertionCount > 0) {
             hasSeenNonZeroLinesInsertedCountBoolean = true;
-            if (insertionCount >= availableRingBufferNodesVisuallyAfterExpandedOne) {
+            if (insertionCountOfLines >= availableRingBufferNodesVisuallyAfterExpandedOne) {
                 forceRefreshDraw_onclick();
                 // finalize edit?
                 //throw new Error();
@@ -5286,9 +5286,9 @@ function render_do_DuplicateOrPaste() {
             }
             else {
                 const final_indexItem = activeLine + availableRingBufferNodesVisuallyAfterExpandedOne; // TODO: This is a weird way to get the 'final_indexItem'
-                handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBufferIndexItem, final_indexItem, activeLine, ringBufferIndex, insertionCount);
+                handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBufferIndexItem, final_indexItem, activeLine, ringBufferIndex, insertionCountOfLines);
                 let n_ringBufferIndex = next_ringBufferIndex;
-                for (let i = 0; i < insertionCount; i++) {
+                for (let i = 0; i < insertionCountOfLines; i++) {
                     lineStringCache[n_ringBufferIndex].length = 1;
                     lineStringCache[n_ringBufferIndex][0].text = '';
                     n_ringBufferIndex = n_ringBufferIndex + 1;
