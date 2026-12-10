@@ -154,21 +154,21 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
 * Positive
 ----------
 - [ ] InsertLtr
-    - [ ] simple
-    - [ ] complex
-- [ ] Enter
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 - [ ] Tab
-    - [ ] simple
-    - [ ] complex
-- [ ] IndentMore
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 - [ ] Paste
     - [ ] simple
     - [ ] complex
 - [ ] Duplicate
+    - [x] simple
+    - [ ] complex
+- [ ] Enter
+    - [ ] simple
+    - [ ] complex
+- [ ] IndentMore
     - [ ] simple
     - [ ] complex
 

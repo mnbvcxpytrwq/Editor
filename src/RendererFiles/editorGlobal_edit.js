@@ -5155,6 +5155,10 @@ function render_do_DuplicateOrPaste() {
         return;
     }
 
+    let hasSeenNonZeroLinesInsertedCountBoolean = false;
+    let mostRecentRingBufferIndex = -1;
+    let mostRecentLineSpans = undefined;
+
     while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         cursor_edit_eventCount_drawn++;
 
@@ -5189,7 +5193,15 @@ function render_do_DuplicateOrPaste() {
         else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
 
+        mostRecentRingBufferIndex = activeLine_ringBufferIndex;
+
         let lineSpans = lineStringCache[activeLine_ringBufferIndex];
+        if (lineSpans === undefined) {
+            Cache_lineSpans(activeLine, activeLine_ringBufferIndex);
+            lineSpans = lineStringCache[activeLine_ringBufferIndex];
+        }
+
+        mostRecentLineSpans = lineSpans;
 
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
@@ -5265,6 +5277,7 @@ function render_do_DuplicateOrPaste() {
         }
 
         if (insertionCount > 0) {
+            hasSeenNonZeroLinesInsertedCountBoolean = true;
             if (insertionCount >= availableRingBufferNodesVisuallyAfterExpandedOne) {
                 forceRefreshDraw_onclick();
                 // finalize edit?
@@ -5313,12 +5326,7 @@ function render_do_DuplicateOrPaste() {
          */
         let characterKindNumber_NEEDS_WRITTEN = 0;
 
-        let functionState = {
-            targetedSpan: targetedSpan,
-            relativeInsertIndex: relativeInsertIndex,
-            last_valid_indexColumn_currentLine_isAt: last_valid_indexColumn_currentLine_isAt,
-            lineOffset: 0
-        };
+        let lineOffset = 0;
 
         while (true) {
 
@@ -5395,23 +5403,29 @@ function render_do_DuplicateOrPaste() {
                         return;
                     }
 
-                    functionState.targetedSpan = targetedSpan;
-                    functionState.relativeInsertIndex = relativeInsertIndex;
-                    //functionState.last_valid_indexColumn_currentLine_isAt;
+                    targetedSpan = targetedSpan;
+                    relativeInsertIndex = relativeInsertIndex;
+                    //last_valid_indexColumn_currentLine_isAt;
 
                     linefeedLength = 0;
                     break;
                 case 2/*wordLetterOrDigit*/:
-                    if (cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray !== null && cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset] === undefined) {
-                        cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset] = decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, editStartColumn);
+                    if (cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray !== null && cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[lineOffset] === undefined) {
+                        cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[lineOffset] = decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, editStartColumn);
                     }
                     // TODO: for duplicate: (this never would cache too cause finalize clear edit state is if (true) for duplicate to clear state.)
                     // cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray = new Array(cursor_paste_clipboardContent_arrayLinePositions_OFFSETS.length);
                     const word = cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray !== null
-                        ? cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[functionState.lineOffset]
+                        ? cursor_duplicationORpaste_cacheEachLineSubstringDecodedArray[lineOffset]
                         : decoder_CUSTOM.decodeLineWithTabs(byteArray, wordStart, wordStart + wordLength, editStartColumn);
-                    functionState.lineOffset++;
-                    duplicate_and_paste_writeWord(word, functionState);
+                    lineOffset++;
+                    targetedSpan.text = 
+                        targetedSpan.text.slice(0, relativeInsertIndex) + 
+                        word + 
+                        targetedSpan.text.slice(relativeInsertIndex);
+                    cursor_indexColumn += wordLength;
+                    cursorVisualColumnIndex += wordLength;
+
                     wordStart = 0;
                     wordLength = 0;
                     break;
@@ -5445,10 +5459,12 @@ function render_do_DuplicateOrPaste() {
 
     cursor_STORED_visualWidth = cursorVisualColumnIndex;
 
-    //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    render_do_RedrawCacheAsIs();
-    //EDI_render_TextContent();
-    //EDI_render_Cursor();
+    if (hasSeenNonZeroLinesInsertedCountBoolean || mostRecentRingBufferIndex === -1 || mostRecentLineSpans === undefined) {
+        render_do_RedrawCacheAsIs();
+    }
+    else {
+        render_do_RedrawLineFromSpanArray(mostRecentRingBufferIndex, mostRecentLineSpans);
+    }
 }
 
 function handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBufferIndex, final_indexItem, indexItem_of_expanded_node, ringBufferIndex_of_expanded_node, recycleCount) {
@@ -5508,38 +5524,6 @@ function handleRingBufferNodesThatAreOffscreen_DuplicateOrPaste(final_ringBuffer
     }
 }
 
-/**
- * TODO: If this ends up working don't duplicate this code, this is the 'EnterKey' function; copy, paste, and probably modified.
- */
-function DUPLICATE_writeLinefeed(functionState, linefeedLength) {
-
-}
-
-function duplicate_and_paste_writeWord(word, functionState) {
-
-    //// Decode only the new slice of un-drawn keys typed during this frame frame burst
-    //const freshlyTypedString = decoder.decode(
-    //    cursor_textInsertionBuffer.subarray(
-    //        cursor_edit_eventCount_drawingStateContinuationValue, 
-    //        cursor_editLength_characters
-    //    )
-    //);
-//
-    const wordLength = word.length;
-    //// Splice the text inline directly into the string reference inside the cache array frame
-    functionState.targetedSpan.text = 
-        functionState.targetedSpan.text.slice(0, functionState.relativeInsertIndex) + 
-        word + 
-        functionState.targetedSpan.text.slice(functionState.relativeInsertIndex);
-
-    // Tab expansion
-        
-    //targetedSpan.text = ;
-
-    cursor_indexColumn += wordLength;
-    cursorVisualColumnIndex += wordLength;
-}
-
 function render_do_TabKey() {
     if (cursor_editKind !== 5 /*EditKind.Tab*/) {
         return;
@@ -5565,7 +5549,6 @@ function render_do_TabKey() {
         if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
         let lineSpans = lineStringCache[activeLine_ringBufferIndex];
-
         if (lineSpans === undefined) {
             Cache_lineSpans(cursor_indexLine, activeLine_ringBufferIndex);
             lineSpans = lineStringCache[activeLine_ringBufferIndex];
@@ -5621,10 +5604,7 @@ function render_do_TabKey() {
         // 5. Commit the continuation value forward so the next frame knows where to pick up
         cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
-        // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
         render_do_RedrawLineFromSpanArray(activeLine_ringBufferIndex, lineSpans);
-        //EDI_render_TextContent();
-        //EDI_render_Cursor();
     }
 }
 
@@ -6920,8 +6900,8 @@ function render_do_InsertLtr() {
         if (ringBufferIndex >= virtualCount || ringBufferIndex < 0) ringBufferIndex = -1;
         else ringBufferIndex = (ringBufferIndex + ringBuffer_indexZero) % virtualCount;
         if (ringBufferIndex < 0) { return; } // line is not in viewport
-        let lineSpans = lineStringCache[ringBufferIndex];
 
+        let lineSpans = lineStringCache[ringBufferIndex];
         if (lineSpans === undefined) {
             Cache_lineSpans(cursor_indexLine, ringBufferIndex);
             lineSpans = lineStringCache[ringBufferIndex];
@@ -6975,10 +6955,7 @@ function render_do_InsertLtr() {
         // 5. Commit the continuation value forward so the next frame knows where to pick up
         cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
-        //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
         render_do_RedrawLineFromSpanArray(ringBufferIndex, lineSpans);
-        //EDI_render_TextContent();
-        //EDI_render_Cursor();
     }
 }
 
