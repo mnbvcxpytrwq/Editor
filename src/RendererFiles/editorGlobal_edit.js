@@ -5373,9 +5373,9 @@ function render_do_DuplicateOrPaste() {
                     // Find the precise column location of the characters we are about to insert right now
                     currentEditColumn = 0;// + cursor_edit_eventCount_drawingStateContinuationValue;
 
-                    let runningColumnIdx = 0;
-                    let targetedSpan = null;
-                    let relativeInsertIndex = 0;
+                    runningColumnIdx = 0;
+                    targetedSpan = null;
+                    relativeInsertIndex = 0;
 
                     // 3. Scan the cached spans to find where currentEditColumn lands
                     for (let i = 0; i < lineSpans.length; i++) {
@@ -5403,8 +5403,6 @@ function render_do_DuplicateOrPaste() {
                         return;
                     }
 
-                    targetedSpan = targetedSpan;
-                    relativeInsertIndex = relativeInsertIndex;
                     //last_valid_indexColumn_currentLine_isAt;
 
                     linefeedLength = 0;
