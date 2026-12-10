@@ -5566,6 +5566,11 @@ function render_do_TabKey() {
         
         let lineSpans = lineStringCache[activeLine_ringBufferIndex];
 
+        if (lineSpans === undefined) {
+            Cache_lineSpans(cursor_indexLine, activeLine_ringBufferIndex);
+            lineSpans = lineStringCache[activeLine_ringBufferIndex];
+        }
+
         // 2. Determine the column position where the *first character of this edit burst* began
         // We use indexColumn minus the absolute total length of characters typed in this current edit session
         //const editStartColumn = cursor_indexColumn - cursor_editLength_characters;
@@ -5617,7 +5622,7 @@ function render_do_TabKey() {
         cursor_edit_eventCount_drawingStateContinuationValue = cursor_editLength_characters;
 
         // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-        render_do_RedrawCacheAsIs();
+        render_do_RedrawLineFromSpanArray(activeLine_ringBufferIndex, lineSpans);
         //EDI_render_TextContent();
         //EDI_render_Cursor();
     }
