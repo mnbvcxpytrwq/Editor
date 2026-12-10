@@ -46,3 +46,12 @@ if (styleBuffer_capacity < textByteList_count) {
     - [ ] continuing as if same color
     - [ ] Trailing Whitespace
 - [ ] "flatten" circular dependencies in the exports (to remove and risk of deoptimization due to inability to prove whether some optimization is safe).
+
+======
+
+I was up a lot last night in my bed just thinking anxiously about things.
+And towards the end of my 6 hour shift I got hit hard with a feeling of "you didn't sleep well last night"
+and I just tanked it though everything is fine.
+I was just super quiet and said the bare minimum and did the scanning and etc...
+But I felt like I was losing my mind.
+
