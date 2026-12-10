@@ -1,0 +1,48 @@
+# Edits
+
+* Description:
+- 'EDI_lineStringCache' no longer is being populated when scrolling, instead 'EDI_lineStringCache_colorMap' is.
+- 'EDI_lineStringCache_colorMap' is a "multidimensional" array. It allows you to incur minimal overhead from 'ctxText.fillStyle = ...;' during 'function EDI_render_do_Scroll'.
+    - This minimal overhead comes from a vastly decreased amount of fillStyle sets, because you set each color only once per render.
+        - (the reason why 'ctxText.fillStyle = ...;' carries high overhead is due to what is occuring behind the scenes, as this is a setter; you aren't simply assigning a string to the field.)
+    - Every time you 'set each color once' you now are drawing every word that has that syntax highlighting for every visible line of text.
+    - Prior to this, you were looping line by line and word by word, setting 'fillStyle' over and over again.
+- Because "'EDI_lineStringCache' no longer is being populated when scrolling", when rendering a pending edit you need to cache the text for that line ~
+  ~ as a flat array which contains the syntax highlighted words in order as they appear from left to right.
+    - This is identical to how 'EDI_lineStringCache' used to be populated when scrolling, but now you need to do it "on demand" for lines of text that are in view and being edited.
+    - Edits are "batched". And so, only the first edit event of a "batch" needs to cache the "line of text". Any further edits of the same "batch" can re-use the previously cached "line of text".
+    - In order to render an edit you will do something similar to: 'ctxText.fillStyle = APP_colors.editorBackgroundColor; ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);'.
+        - The actual code used will need to determine where the visible line that is being edited exists within the canvas, and only clear that visible line of text.
+        - Then you do a sort of 'ctxText.fillText(span.text, baseX + span.xCoord, yCoord);' loop using the cached and modified "line of text".
+        - The cached "line of text" is "modified" because you do not want to edit the possibly massive byte array that contains the entirety of the text on every keystroke.
+        - Thus, you show the user their pending edit as they type by just modifying the cached line that you got on the first edit event of a "batch".
+
+* Positive
+- [ ] EditKind.InsertLtr
+- [ ] EditKind.Enter
+- [ ] EditKind.Tab
+- [ ] EditKind.IndentMore
+- [ ] EditKind.Paste
+- [ ] EditKind.Duplicate
+
+* Negative
+- [ ] EditKind.IndentLess
+- [ ] EditKind.DeleteLtr
+- [ ] EditKind.BackspaceRtl
+- [ ] EditKind.RemoveTextNoBatching
+
+
+
+
+Remember:
+if (styleBuffer_capacity < textByteList_count) {
+    EDI_styleBuffer_ensureCapacityForInsertion(0, textByteList_count);
+}
+
+=======
+
+- [ ] todo whitespace rendering optimizations
+    - [ ] ignoring indentation
+    - [ ] continuing as if same color
+    - [ ] Trailing Whitespace
+- [ ] "flatten" circular dependencies in the exports (to remove and risk of deoptimization due to inability to prove whether some optimization is safe).
