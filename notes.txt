@@ -160,7 +160,7 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
     - [x] simple
     - [ ] complex
 - [ ] Paste
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 - [ ] Duplicate
     - [x] simple
@@ -169,7 +169,7 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
     - [ ] simple
     - [ ] complex
 - [ ] IndentMore
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 
 * Negative

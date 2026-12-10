@@ -4915,6 +4915,9 @@ function render_do_IndentMore() {
     //let EDI_on_tab_string = decoder.decode(on_tab_bytes);
     let EDI_on_tab_string = '    '; // you need spaces for the UI to render correctly, regardless of if user has tabs or spaces
 
+    let mostRecentRingBufferIndex = -1;
+    let mostRecentLineSpans = undefined;
+
     // TODO: create 'EDI_on_tab_string' based on the amount of remaining eventCount to be drawn.
     while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         cursor_edit_eventCount_drawn++;
@@ -4933,17 +4936,21 @@ function render_do_IndentMore() {
                 continue;
             }
 
-            lineStringCache[ringBufferIndex].unshift({ text: EDI_on_tab_string, color: tokenColors[0] });
+            let lineSpans = lineStringCache[ringBufferIndex];
+            if (lineSpans === undefined) {
+                Cache_lineSpans(lineI, ringBufferIndex);
+                lineSpans = lineStringCache[ringBufferIndex];
+            }
+            mostRecentRingBufferIndex = ringBufferIndex;
+            mostRecentLineSpans = lineSpans;
+            lineSpans.unshift({ text: EDI_on_tab_string, color: tokenColors[0] });
         }
-
-        // # Draw the cursor
-        //EDI_createStyleForSelection_indentMore();
     }
 
-    //// 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    render_do_RedrawCacheAsIs();
-    //EDI_render_TextContent();
-    //EDI_render_Cursor();
+    // TODO: track the lines that were modified and redraw them all.
+    if (mostRecentRingBufferIndex !== -1 && mostRecentLineSpans !== undefined) {
+        render_do_RedrawLineFromSpanArray(mostRecentRingBufferIndex, mostRecentLineSpans);
+    }
 }
 
 function render_do_IndentLess() {
