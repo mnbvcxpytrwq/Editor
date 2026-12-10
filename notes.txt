@@ -33,7 +33,6 @@
 
 
 
-
 Remember:
 if (styleBuffer_capacity < textByteList_count) {
     EDI_styleBuffer_ensureCapacityForInsertion(0, textByteList_count);
@@ -146,3 +145,44 @@ But I might not even do that cause I don't care "as much" as I used to. It is ju
 I have the wrong pants on I might have to wait until after the laundry finishes to do an hour of non-zero progress.
 
 These have a tight cuff on the bottom at the ankle and it is gonna stop the blood flow in my legs and I'm gonna die
+
+=====
+
+# Single Line:
+==============
+
+* Positive
+----------
+- [ ] EditKind.InsertLtr
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.Enter
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.Tab
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.IndentMore
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.Paste
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.Duplicate
+    - [ ] simple
+    - [ ] complex
+
+* Negative
+----------
+- [ ] EditKind.IndentLess
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.DeleteLtr
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.BackspaceRtl
+    - [ ] simple
+    - [ ] complex
+- [ ] EditKind.RemoveTextNoBatching
+    - [ ] simple
+    - [ ] complex
