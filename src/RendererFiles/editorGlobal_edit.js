@@ -6574,7 +6574,14 @@ function render_do_Delete() {
     if (activeLine_ringBufferIndex >= virtualCount || activeLine_ringBufferIndex < 0) activeLine_ringBufferIndex = -1;
     else activeLine_ringBufferIndex = (activeLine_ringBufferIndex + ringBuffer_indexZero) % virtualCount;
     if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
+    
     let lineSpans = lineStringCache[activeLine_ringBufferIndex];
+    if (lineSpans === undefined) {
+        Cache_lineSpans(activeLine, activeLine_ringBufferIndex);
+        lineSpans = lineStringCache[activeLine_ringBufferIndex];
+    }
+
+    let hasSeenLineRemoved = false;
 
     // 2. Determine the column position where the *first character of this edit burst* began
     const editStartColumn = cursorVisualColumnIndex;
@@ -6623,6 +6630,7 @@ function render_do_Delete() {
         
         if (isAtEndOfLine) {
             isAtEndOfLine = false;
+            hasSeenLineRemoved = true;
             if (activeLine < lineEndPositionList_count) {
                 // append 'next line' to 'current line'
                 const NEXT_ringBufferIndex = activeLine_ringBufferIndex + 1;
@@ -6716,10 +6724,12 @@ function render_do_Delete() {
         }
     }
 
-    // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    render_do_RedrawCacheAsIs();
-    //EDI_render_TextContent();
-    //EDI_render_Cursor();
+    if (hasSeenLineRemoved) {
+        render_do_RedrawCacheAsIs();
+    }
+    else {
+        render_do_RedrawLineFromSpanArray(activeLine_ringBufferIndex, lineSpans);
+    }
 }
 
 function render_do_Backspace() {
