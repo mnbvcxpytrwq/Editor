@@ -18,18 +18,18 @@
         - Thus, you show the user their pending edit as they type by just modifying the cached line that you got on the first edit event of a "batch".
 
 * Positive
-- [ ] EditKind.InsertLtr
-- [ ] EditKind.Enter
-- [ ] EditKind.Tab
-- [ ] EditKind.IndentMore
-- [ ] EditKind.Paste
-- [ ] EditKind.Duplicate
+- [ ] InsertLtr
+- [ ] Enter
+- [ ] Tab
+- [ ] IndentMore
+- [ ] Paste
+- [ ] Duplicate
 
 * Negative
-- [ ] EditKind.IndentLess
-- [ ] EditKind.DeleteLtr
-- [ ] EditKind.BackspaceRtl
-- [ ] EditKind.RemoveTextNoBatching
+- [ ] IndentLess
+- [ ] DeleteLtr
+- [ ] BackspaceRtl
+- [ ] RemoveTextNoBatching
 
 
 
@@ -153,37 +153,37 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
 
 * Positive
 ----------
-- [ ] EditKind.InsertLtr
+- [ ] InsertLtr
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.Enter
+- [ ] Enter
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.Tab
+- [ ] Tab
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.IndentMore
+- [ ] IndentMore
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.Paste
+- [ ] Paste
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.Duplicate
+- [ ] Duplicate
     - [ ] simple
     - [ ] complex
 
 * Negative
 ----------
-- [ ] EditKind.IndentLess
+- [ ] IndentLess
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.DeleteLtr
+- [ ] DeleteLtr
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.BackspaceRtl
+- [ ] BackspaceRtl
     - [ ] simple
     - [ ] complex
-- [ ] EditKind.RemoveTextNoBatching
+- [ ] RemoveTextNoBatching
     - [ ] simple
     - [ ] complex
 
