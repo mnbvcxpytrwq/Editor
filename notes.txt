@@ -234,3 +234,20 @@ forget philosophy I'm getting fcking shredded bro
 The chest, back, and legs I do it at planet fitness.
 
 The other day which was today was shoulders, traps, and legs I do this one at my house
+
+const amountOfTimesToRepeat = 5;
+for (let i = 0; i < amountOfTimesToRepeat; i++) {
+    [
+        15 reps of rotator cuff exercise,
+        8 reps of dumbbell lateral raises,
+        8 reps of dumbbell shoulder press,
+        10-15 seconds of flexing my arms as much as I can (it is somewhat to an uncomfortable/"tiring" degree you get a bit of a pump)
+    ]
+}
+
+Then I do:
+4 sets of 20 reps of dumbbell shrugs
+
+Then I do:
+
+3 sets of body weight air squats to discomfort
