@@ -6052,9 +6052,10 @@ function overwrite_the_colorMap_cache(colorsMap, lineSpans) {
         const span = lineSpans[i];
         const spanColor = span.color;
         let styleId = 0;
-        for (let j = 0; j < local_tokenColors_length.length;) {
+        for (let j = 0; j < local_tokenColors_length; j++) {
             if (local_tokenColors[j] === spanColor) {
                 styleId = j;
+                break;
             }
         }
         //const styleId = getStyleIdFromColor();
