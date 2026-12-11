@@ -5809,116 +5809,8 @@ function render_do_EnterKey() {
                 return;
             }
             else { // among a line
-
-                // among a line uses 'walkLineUntilIndexColumn', this function takes a cursor and accesses the fields: 'indexLine', and 'indexColumn'.
-                // This is problematic because one needs to use cursor_editIndexColumn for this renderKind.
-                // Since only this case needs the logic I'm going to isolate it to here.
-                //
-                // Remember 'indexLine', and 'indexColumn'.
-                // Set them to the edit respective fields.
-                //
-                // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (1 of 2)
-                let remember_cursorIndexLine = cursor_indexLine;
-                let remember_cursorIndexColumn = cursor_indexColumn;
-
-                cursor_indexLine = cursor_editIndexLine;
-                cursor_indexColumn = cursor_editIndexColumn;
-
-                
-                let relativeInsertIndex = 0;
-
-                let targetedSpan = null;
-                let targetedSpanIndex = 0;
-
-                // 1. Target the specific line row index where the typing is taking place
-                const activeLine = cursor_indexLine;
-
-                let lineSpans = lineStringCache[current_ringBufferIndex];
-
-                {
-                    if (lineSpans === undefined) {
-                        return;
-                    }
-
-                    // 2. Determine the column position where the *first character of this edit burst* began
-                    // We use indexColumn minus the absolute total length of characters typed in this current edit session
-                    const editStartColumn = cursor_indexColumn;// - cursor_editLength_characters;
-                    
-                    // Find the precise column location of the characters we are about to insert right now
-                    const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
-
-                    let runningColumnIdx = 0;
-
-                    // 3. Scan the cached spans to find where currentEditColumn lands
-                    for (let i = 0; i < lineSpans.length; i++) {
-                        const span = lineSpans[i];
-                        const spanLength = span.text.length;
-
-                        // If the cursor lands completely inside this span, or exactly on its trailing right edge
-                        if (currentEditColumn >= runningColumnIdx && currentEditColumn <= runningColumnIdx + spanLength) {
-                            targetedSpan = span;
-                            targetedSpanIndex = i;
-                            relativeInsertIndex = currentEditColumn - runningColumnIdx;
-                            
-                            // If the cursor hits exactly between two spans, your rule dictates targeting 
-                            // the left span at its trailing length index. We break early to lock onto it.
-                            break;
-                        }
-                        runningColumnIdx += spanLength;
-                    }
-                }
-
-                let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= virtualCount) {
-                    next_ringBufferIndex -= virtualCount;
-                }
-
-                let final_lineSpans = lineStringCache[final_ringBufferIndex];
-
-                let loop_ringBufferIndex = final_ringBufferIndex;
-
-                while (loop_ringBufferIndex !== next_ringBufferIndex) {
-                    let previous_ringBufferIndex = loop_ringBufferIndex - 1;
-                    if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = virtualCount - 1;
-                    }
-
-                    lineStringCache[loop_ringBufferIndex] = lineStringCache[previous_ringBufferIndex];
-
-                    loop_ringBufferIndex = previous_ringBufferIndex;
-                }
-
-                lineStringCache[next_ringBufferIndex] = final_lineSpans;
-
-                const data = targetedSpan.text;
-
-                let firstText = data.substring(0, relativeInsertIndex);
-                let lastText = data.substring(relativeInsertIndex);
-
-                let nextLineSpans = lineStringCache[next_ringBufferIndex];
-                if (nextLineSpans.length > 0) {
-                    nextLineSpans.length = 1;
-                    nextLineSpans[0].text = spanText + lastText;
-                    nextLineSpans[0].color = targetedSpan.color;
-                }
-                else {
-                    nextLineSpans.push({ text: lastText, color: targetedSpan.color });
-                }
-
-                lineSpans[targetedSpanIndex].text = firstText;
-
-                for (let i = targetedSpanIndex + 1; i < lineSpans.length; i++) {
-                    nextLineSpans.push(lineSpans[i]);
-                }
-                lineSpans.length = targetedSpanIndex + 1;
-
-                //// move tail to head?
-                //nextLineSpans.unshift(nextLineSpans.pop());
-
-
-                // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (2 of 2)
-                cursor_indexLine = remember_cursorIndexLine;
-                cursor_indexColumn = remember_cursorIndexColumn;
+                render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBufferIndex);
+                return;
             }
         }
     }
@@ -5996,6 +5888,146 @@ function render_do_EnterKey_EndOfLine(current_ringBufferIndex, final_ringBufferI
         }
         bucket.length = 0;
     }
+
+    drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
+    render_do_Scroll_doNotDecode();
+}
+
+function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBufferIndex) {
+    // among a line uses 'walkLineUntilIndexColumn', this function takes a cursor and accesses the fields: 'indexLine', and 'indexColumn'.
+    // This is problematic because one needs to use cursor_editIndexColumn for this renderKind.
+    // Since only this case needs the logic I'm going to isolate it to here.
+    //
+    // Remember 'indexLine', and 'indexColumn'.
+    // Set them to the edit respective fields.
+    //
+    // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (1 of 2)
+    let remember_cursorIndexLine = cursor_indexLine;
+    let remember_cursorIndexColumn = cursor_indexColumn;
+
+    cursor_indexLine = cursor_editIndexLine;
+    cursor_indexColumn = cursor_editIndexColumn;
+
+    
+    let relativeInsertIndex = 0;
+
+    let targetedSpan = null;
+    let targetedSpanIndex = 0;
+
+    // 1. Target the specific line row index where the typing is taking place
+    const activeLine = cursor_indexLine;
+
+    let lineSpans = lineStringCache_colorMap[current_ringBufferIndex];
+
+    //{
+    //    if (lineSpans === undefined) {
+    //        return;
+    //    }
+//
+    //    // 2. Determine the column position where the *first character of this edit burst* began
+    //    // We use indexColumn minus the absolute total length of characters typed in this current edit session
+    //    const editStartColumn = cursor_indexColumn;// - cursor_editLength_characters;
+    //    
+    //    // Find the precise column location of the characters we are about to insert right now
+    //    const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
+//
+    //    let runningColumnIdx = 0;
+//
+    //    // 3. Scan the cached spans to find where currentEditColumn lands
+    //    for (let i = 0; i < lineSpans.length; i++) {
+    //        const span = lineSpans[i];
+    //        const spanLength = span.text.length;
+//
+    //        // If the cursor lands completely inside this span, or exactly on its trailing right edge
+    //        if (currentEditColumn >= runningColumnIdx && currentEditColumn <= runningColumnIdx + spanLength) {
+    //            targetedSpan = span;
+    //            targetedSpanIndex = i;
+    //            relativeInsertIndex = currentEditColumn - runningColumnIdx;
+    //            
+    //            // If the cursor hits exactly between two spans, your rule dictates targeting 
+    //            // the left span at its trailing length index. We break early to lock onto it.
+    //            break;
+    //        }
+    //        runningColumnIdx += spanLength;
+    //    }
+    //}
+
+    let next_ringBufferIndex = current_ringBufferIndex + 1;
+    if (next_ringBufferIndex >= virtualCount) {
+        next_ringBufferIndex -= virtualCount;
+    }
+
+    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+
+    let loop_ringBufferIndex = final_ringBufferIndex;
+
+    while (loop_ringBufferIndex !== next_ringBufferIndex) {
+        let previous_ringBufferIndex = loop_ringBufferIndex - 1;
+        if (previous_ringBufferIndex < 0) {
+            previous_ringBufferIndex = virtualCount - 1;
+        }
+
+        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+
+        loop_ringBufferIndex = previous_ringBufferIndex;
+    }
+
+    lineStringCache_colorMap[next_ringBufferIndex] = final_lineSpans;
+    const nextLineSpans_colorMap = lineStringCache_colorMap[next_ringBufferIndex];
+    for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
+        const bucket = nextLineSpans_colorMap[colorsMapIndex];
+        const bucketLen = bucket.length;
+        for (let b = 0; b < bucketLen; b++) {
+            spanPool[spanPoolCount++] = bucket[b];
+        }
+        bucket.length = 0;
+    }
+
+    const currentLineSpans_colorMap = lineStringCache_colorMap[current_ringBufferIndex];
+    for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
+        const bucket = currentLineSpans_colorMap[colorsMapIndex];
+        const bucketLen = bucket.length;
+        for (let b = 0; b < bucketLen; b++) {
+            spanPool[spanPoolCount++] = bucket[b];
+        }
+        bucket.length = 0;
+    }
+
+    //const data = targetedSpan.text;
+//
+    //let firstText = data.substring(0, relativeInsertIndex);
+    //let lastText = data.substring(relativeInsertIndex);
+//
+    //let nextLineSpans = lineStringCache_colorMap[next_ringBufferIndex];
+    //if (nextLineSpans.length > 0) {
+    //    nextLineSpans.length = 1;
+    //    nextLineSpans[0].text = spanText + lastText;
+    //    nextLineSpans[0].color = targetedSpan.color;
+    //}
+    //else {
+    //    nextLineSpans.push({ text: lastText, color: targetedSpan.color });
+    //}
+//
+    //lineSpans[targetedSpanIndex].text = firstText;
+//
+    //for (let i = targetedSpanIndex + 1; i < lineSpans.length; i++) {
+    //    nextLineSpans.push(lineSpans[i]);
+    //}
+    //lineSpans.length = targetedSpanIndex + 1;
+
+    //// move tail to head?
+    //nextLineSpans.unshift(nextLineSpans.pop());
+
+
+    // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (2 of 2)
+    cursor_indexLine = remember_cursorIndexLine;
+    cursor_indexColumn = remember_cursorIndexColumn;
+
+
+
+
+
+    
 
     drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
     render_do_Scroll_doNotDecode();
