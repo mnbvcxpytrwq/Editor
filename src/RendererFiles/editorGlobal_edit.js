@@ -5805,37 +5805,8 @@ function render_do_EnterKey() {
             let lastValidIndexColumn = getLastValidIndexColumn_raw(cursor_editIndexLine);
 
             if (lastValidIndexColumn === cursor_editIndexColumn) { // end of line
-                let loop_ringBufferIndex = final_ringBufferIndex;
-
-                let final_lineSpans = lineStringCache[final_ringBufferIndex];
-
-                let next_ringBufferIndex = current_ringBufferIndex + 1;
-                if (next_ringBufferIndex >= virtualCount) {
-                    next_ringBufferIndex -= virtualCount;
-                }
-
-                while (loop_ringBufferIndex !== next_ringBufferIndex) {
-                    let previous_ringBufferIndex = loop_ringBufferIndex - 1;
-                    if (previous_ringBufferIndex < 0) {
-                        previous_ringBufferIndex = virtualCount - 1;
-                    }
-
-                    lineStringCache[loop_ringBufferIndex] = lineStringCache[previous_ringBufferIndex];
-
-                    loop_ringBufferIndex = previous_ringBufferIndex;
-                }
-
-                lineStringCache[next_ringBufferIndex] = final_lineSpans;
-
-                let nextLineSpans = lineStringCache[next_ringBufferIndex];
-                if (nextLineSpans.length > 0) {
-                    nextLineSpans.length = 1;
-                    nextLineSpans[0].text = spanText;
-                    nextLineSpans[0].color = tokenColors[0];
-                }
-                else {
-                    nextLineSpans.push({ text: spanText, color: tokenColors[0] });
-                }
+                render_do_EnterKey_EndOfLine(current_ringBufferIndex, final_ringBufferIndex);
+                return;
             }
             else { // among a line
 
@@ -5991,6 +5962,41 @@ function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBuffe
         bucket.length = 0;
     }
     
+    drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
+    render_do_Scroll_doNotDecode();
+}
+
+function render_do_EnterKey_EndOfLine(current_ringBufferIndex, final_ringBufferIndex) {
+    let loop_ringBufferIndex = final_ringBufferIndex;
+    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+
+    let next_ringBufferIndex = current_ringBufferIndex + 1;
+    if (next_ringBufferIndex >= virtualCount) {
+        next_ringBufferIndex -= virtualCount;
+    }
+
+    while (loop_ringBufferIndex !== next_ringBufferIndex) {
+        let previous_ringBufferIndex = loop_ringBufferIndex - 1;
+        if (previous_ringBufferIndex < 0) {
+            previous_ringBufferIndex = virtualCount - 1;
+        }
+
+        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+
+        loop_ringBufferIndex = previous_ringBufferIndex;
+    }
+
+    lineStringCache_colorMap[next_ringBufferIndex] = final_lineSpans;
+    const nextLineSpans = lineStringCache_colorMap[current_ringBufferIndex];
+    for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
+        const bucket = nextLineSpans[colorsMapIndex];
+        const bucketLen = bucket.length;
+        for (let b = 0; b < bucketLen; b++) {
+            spanPool[spanPoolCount++] = bucket[b];
+        }
+        bucket.length = 0;
+    }
+
     drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
     render_do_Scroll_doNotDecode();
 }
