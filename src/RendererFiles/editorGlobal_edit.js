@@ -6032,10 +6032,40 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
     cursor_indexColumn = remember_cursorIndexColumn;
 
     drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
+
+    overwrite_the_colorMap_cache(currentLineSpans_colorMap, lineSpans);
+    overwrite_the_colorMap_cache(nextLineSpans_colorMap, nextLineSpans);
+
     render_do_Scroll_doNotDecode();
 
-    render_do_RedrawLineFromSpanArray(current_ringBufferIndex, lineSpans);
-    render_do_RedrawLineFromSpanArray(next_ringBufferIndex, nextLineSpans);
+    //render_do_RedrawLineFromSpanArray(current_ringBufferIndex, lineSpans);
+    //render_do_RedrawLineFromSpanArray(next_ringBufferIndex, nextLineSpans);
+}
+
+function overwrite_the_colorMap_cache(colorsMap, lineSpans) {
+    const lineSpansLength = lineSpans.length;
+    const local_tokenColors = tokenColors;
+    const local_tokenColors_length = local_tokenColors.length;
+    const local_characterWidth = EDI_characterWidth;
+    let countDrawnCharacters = 0;
+    for (let i = 0; i < lineSpansLength; i++) {
+        const span = lineSpans[i];
+        const spanColor = span.color;
+        let styleId = 0;
+        for (let j = 0; j < local_tokenColors_length.length;) {
+            if (local_tokenColors[j] === spanColor) {
+                styleId = j;
+            }
+        }
+        //const styleId = getStyleIdFromColor();
+        colorsMap[styleId].push(
+            acquireSpan(
+                span.text,
+                countDrawnCharacters * local_characterWidth
+            )
+        );
+        countDrawnCharacters += span.text.length;
+    }
 }
 
 function render_do_RemoveSelection() {
