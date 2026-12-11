@@ -307,5 +307,17 @@ I took a photo of the schedule paper and gave it to Google AI with that question
 
 11 AM to 5 PM today
 
+-----
+
+I should try and do the enter key logic.
+
+It would demonstrate how I'll solve any "line shifting"
+
+As in, I don't know how I'll solve any "line shifting" so it is important to get that thought on
+
+I'm thinking I'll literally just have some other function than 'render_do_RedrawLineFromSpanArray'
+where you not only do the logic of 'render_do_RedrawLineFromSpanArray' but you also redraw as if someone scrolled but with a lineIndex offset or a ringBuffer offset of the lines removed.
+
+
 
 
