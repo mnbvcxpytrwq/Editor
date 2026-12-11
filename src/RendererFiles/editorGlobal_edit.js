@@ -4322,6 +4322,115 @@ function render_do_Scroll() {
     }
 }
 
+function render_do_Scroll_doNotDecode() {
+
+    const local_lineHeight = lineHeight;
+
+    const local_prevVli = virtualIndexLine;
+    const local_currVli = lastReadNumber_scrollTop / local_lineHeight | 0;
+    virtualIndexLine = local_currVli;
+
+    let diff = local_currVli - local_prevVli;
+
+    const local_virtualCount = virtualCount;
+    let new_lowerBound = 0;
+
+    const ctxText = text_canvasCtx;
+    
+    const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
+
+    //const cache = lineStringCache;
+    const cache_Line_ColorMap = lineStringCache_colorMap;
+    const cacheNUMBERS = line_NUMBER_StringCache;
+    
+    const original_vertical = -(lastReadNumber_scrollTop % local_lineHeight);
+    let vertical = original_vertical;
+
+    const ctxGutter = gutter_canvasCtx;
+    //ctxGutter.clearRect(0, 0, gutter_canvas.width, gutter_canvas.height);
+    ctxGutter.fillStyle = APP_colors.gutterBackgroundColor;
+    ctxGutter.fillRect(0, 0, gutter_canvas.width, gutter_canvas.height); 
+    ctxGutter.fillStyle = APP_colors.gutterForegroundColor;
+    
+    const rightEdgeX = gutterWidthTotal - 6 /*EDI_gutterPaddingRight*/;
+    
+    const editorLastReadNumberOffsetWidth = lastReadNumber_offsetWidth;
+
+    let ringBufferIndex = ringBuffer_indexZero - 1;
+    for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
+        // (faster than modulo given this context)
+        ringBufferIndex++;
+        if (ringBufferIndex >= local_virtualCount) {
+            ringBufferIndex = 0;
+        }
+
+        ctxGutter.fillText(cacheNUMBERS[ringBufferIndex], rightEdgeX, vertical + 3 /*textTopPadding*/);
+        vertical += local_lineHeight;
+    }
+
+    //const local_lastReadNumber_scrollLeft = lastReadNumber_scrollLeft;
+    const baseX = -lastReadNumber_scrollLeft;
+
+    // If separating the loops to be foreach context does work, it is due to internals of how the canvas API works (i.e.: not "alternating" back and forth between two separate canvas contexts).
+
+    const local_characterWidth = EDI_characterWidth;
+
+    const local_tokenColors = tokenColors;
+
+    ctxText.fillStyle = APP_colors.editorBackgroundColor;
+    ctxText.fillRect(0, 0, text_canvas.width, text_canvas.height);
+
+    for (let colorMapIndex = 0; colorMapIndex < 9; colorMapIndex++) {
+        vertical = original_vertical;
+        ringBufferIndex = ringBuffer_indexZero - 1;
+
+        ctxText.fillStyle = local_tokenColors[colorMapIndex];
+
+        for (let i = local_currVli; i < view_upperLineIndexExclusive; i++) {
+            // (faster than modulo given this context)
+            ringBufferIndex++;
+            if (ringBufferIndex >= local_virtualCount) {
+                ringBufferIndex = 0;
+            }
+            
+            const colorMapEntry = cache_Line_ColorMap[ringBufferIndex][colorMapIndex];
+            const colorMapEntryLength = colorMapEntry.length;
+            
+            const yCoord = vertical + 3 /*textTopPadding*/;
+    
+            for (let j = 0; j < colorMapEntryLength; j++) {
+                const span = colorMapEntry[j];
+                if (span.xCoord > editorLastReadNumberOffsetWidth) {
+                    continue;
+                }
+                ctxText.fillText(span.text, baseX + span.xCoord, yCoord);
+            }
+    
+            vertical += local_lineHeight;
+        }
+    }
+
+
+    const cursorCanvas = cursor_canvas;
+    const ctxCursor = cursor_canvasCtx;
+    ctxCursor.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+
+    //if (EDI_cursor_hasSelection()) {
+    if (cursor_selectionAnchor != cursor_selectionEnd) {
+        // (Note: Make sure your createStyleForSelection utility also takes horizontal scrolling into account when drawing selection backgrounds!)
+        createStyleForSelection(ctxCursor, original_vertical, local_lineHeight, local_currVli);
+    }
+
+    const cursorLine = cursor_indexLine;
+    if (cursorLine >= local_currVli && cursorLine < view_upperLineIndexExclusive) {
+        const cursorX = (cursorVisualColumnIndex * local_characterWidth) + baseX;
+        const cursorY = original_vertical + ((cursorLine - local_currVli) * local_lineHeight);
+        
+        cursor_cursorTranslateXValue = cursorX;
+        ctxCursor.fillRect(cursorX, cursorY, 2, local_lineHeight);
+    }
+}
+
 function render_do_RedrawLineFromSpanArray(ringBufferIndex, lineSpans) {
     const local_lineHeight = lineHeight;
     const ctxText = text_canvasCtx;
@@ -5689,38 +5798,8 @@ function render_do_EnterKey() {
         // TODO: cursor_cached_indentation_string ensure post rewrite that it is in each conditional branch (as of writing this comment I know it isn't)
 
         if (cursor_editIndexColumn === 0) { // start of line
-            // pending line feeds use them for the line numbers eventually
-
-            let loop_ringBufferIndex = final_ringBufferIndex;
-            let final_lineSpans = lineStringCache[final_ringBufferIndex];
-
-            while (true) {
-                let previous_ringBufferIndex = loop_ringBufferIndex - 1;
-                if (previous_ringBufferIndex < 0) {
-                    previous_ringBufferIndex = virtualCount - 1;
-                }
-
-                lineStringCache[loop_ringBufferIndex] = lineStringCache[previous_ringBufferIndex];
-
-                if (previous_ringBufferIndex === current_ringBufferIndex) {
-                    break;
-                }
-
-                loop_ringBufferIndex = previous_ringBufferIndex;
-            }
-
-            lineStringCache[current_ringBufferIndex] = final_lineSpans;
-
-            let currentLineSpans = lineStringCache[current_ringBufferIndex];
-            if (currentLineSpans.length > 0) {
-                currentLineSpans.length = 1;
-                currentLineSpans[0].text = spanText;
-                currentLineSpans[0].color = tokenColors[0];
-            }
-            else {
-                currentLineSpans.push({ text: spanText, color: tokenColors[0] });
-            }
-            //lineWasInsertedValidateGutter(lineEndPositionList_count + cursor_editLineFeedCount);
+            render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBufferIndex);
+            return;
         }
         else {
             let lastValidIndexColumn = getLastValidIndexColumn_raw(cursor_editIndexLine);
@@ -5879,6 +5958,41 @@ function render_do_EnterKey() {
     render_do_RedrawCacheAsIs();
     //EDI_render_TextContent();
     //EDI_render_Cursor();
+}
+
+function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBufferIndex) {
+    let loop_ringBufferIndex = final_ringBufferIndex;
+    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+
+    while (true) {
+        let previous_ringBufferIndex = loop_ringBufferIndex - 1;
+        if (previous_ringBufferIndex < 0) {
+            previous_ringBufferIndex = virtualCount - 1;
+        }
+
+        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+
+        if (previous_ringBufferIndex === current_ringBufferIndex) {
+            break;
+        }
+
+        loop_ringBufferIndex = previous_ringBufferIndex;
+    }
+
+    lineStringCache_colorMap[current_ringBufferIndex] = final_lineSpans;
+
+    const currentLineSpans_colorMap = lineStringCache_colorMap[current_ringBufferIndex];
+    for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
+        const bucket = currentLineSpans_colorMap[colorsMapIndex];
+        const bucketLen = bucket.length;
+        for (let b = 0; b < bucketLen; b++) {
+            spanPool[spanPoolCount++] = bucket[b];
+        }
+        bucket.length = 0;
+    }
+    
+    drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
+    render_do_Scroll_doNotDecode();
 }
 
 function render_do_RemoveSelection() {
