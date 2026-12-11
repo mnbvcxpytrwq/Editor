@@ -175,7 +175,7 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
 * Negative
 ----------
 - [ ] IndentLess
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 - [ ] DeleteLtr
     - [x] simple
@@ -212,4 +212,7 @@ Once you've done that the "complex" (whatever it might be) becomes clear.
 
 I have really tight pants on right now so I'm super anxious, and I might not give a good showcase of how effective these text file checkboxes are.
 
+====
+
+(I have the correct pants on now)
 

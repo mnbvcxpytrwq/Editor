@@ -4962,15 +4962,18 @@ function render_do_IndentLess() {
     const SMALL_lineAndColumnIndices_indexLine = indent_SMALL_lineAndColumnIndices_indexLine;
 
     if (cursor_edit_eventCount_drawn === 0) {
-        const virtualCount = virtualCount;
-        const local_indent_less_remember_column_indices = new Array(virtualCount);
-        for (let i = 0; i < virtualCount; i++) {
+        const local_virtualCount = virtualCount;
+        const local_indent_less_remember_column_indices = new Array(local_virtualCount);
+        for (let i = 0; i < local_virtualCount; i++) {
             local_indent_less_remember_column_indices[i] = 0;
         }
         indent_less_remember_column_indices = local_indent_less_remember_column_indices;
     }
 
     const local_indent_less_remember_column_indices = indent_less_remember_column_indices;
+
+    let mostRecentRingBufferIndex = -1;
+    let mostRecentLineSpans = undefined;
 
     while (cursor_edit_eventCount_drawn < cursor_edit_eventCount_occurred) {
         cursor_edit_eventCount_drawn++;
@@ -5055,7 +5058,13 @@ function render_do_IndentLess() {
 
             local_indent_less_remember_column_indices[ringBufferIndex] = i;
 
-            const lineSpans = lineStringCache[ringBufferIndex];
+            let lineSpans = lineStringCache[ringBufferIndex];
+            if (lineSpans === undefined) {
+                Cache_lineSpans(lineI, ringBufferIndex);
+                lineSpans = lineStringCache[ringBufferIndex];
+            }
+            mostRecentLineSpans = lineSpans;
+            mostRecentRingBufferIndex = ringBufferIndex;
             //const firstSpan = lineSpans[0]; // TODO: You should make it so there is always at minimum an empty string in lineSpans.
                                               // TODO: Editing this way makes horizontal virtualization a pain, unless maybe you store the horizontal scroll position at time of caching but then you'd have to constantly recalculate the cache as you scroll horizontally, idk.
                                               // TODO: I'm gonna assume that lineSpans[0] is the only candidate because any contiguous whitespace would be grouped, and this function only cares about whitespace that starts a line.
@@ -5150,10 +5159,13 @@ function render_do_IndentLess() {
         }
     }
 
-    // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-    render_do_RedrawCacheAsIs();
-    //EDI_render_TextContent();
-    //EDI_render_Cursor();
+    // TODO: track the lines that were modified and redraw them all.
+    if (mostRecentRingBufferIndex !== -1 && mostRecentLineSpans !== undefined) {
+        render_do_RedrawLineFromSpanArray(mostRecentRingBufferIndex, mostRecentLineSpans);
+    }
+    else {
+        render_do_RedrawCacheAsIs();
+    }
 }
 
 function render_do_DuplicateOrPaste() {
