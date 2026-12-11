@@ -5917,41 +5917,6 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
     // 1. Target the specific line row index where the typing is taking place
     const activeLine = cursor_indexLine;
 
-    let lineSpans = lineStringCache_colorMap[current_ringBufferIndex];
-
-    //{
-    //    if (lineSpans === undefined) {
-    //        return;
-    //    }
-//
-    //    // 2. Determine the column position where the *first character of this edit burst* began
-    //    // We use indexColumn minus the absolute total length of characters typed in this current edit session
-    //    const editStartColumn = cursor_indexColumn;// - cursor_editLength_characters;
-    //    
-    //    // Find the precise column location of the characters we are about to insert right now
-    //    const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
-//
-    //    let runningColumnIdx = 0;
-//
-    //    // 3. Scan the cached spans to find where currentEditColumn lands
-    //    for (let i = 0; i < lineSpans.length; i++) {
-    //        const span = lineSpans[i];
-    //        const spanLength = span.text.length;
-//
-    //        // If the cursor lands completely inside this span, or exactly on its trailing right edge
-    //        if (currentEditColumn >= runningColumnIdx && currentEditColumn <= runningColumnIdx + spanLength) {
-    //            targetedSpan = span;
-    //            targetedSpanIndex = i;
-    //            relativeInsertIndex = currentEditColumn - runningColumnIdx;
-    //            
-    //            // If the cursor hits exactly between two spans, your rule dictates targeting 
-    //            // the left span at its trailing length index. We break early to lock onto it.
-    //            break;
-    //        }
-    //        runningColumnIdx += spanLength;
-    //    }
-    //}
-
     let next_ringBufferIndex = current_ringBufferIndex + 1;
     if (next_ringBufferIndex >= virtualCount) {
         next_ringBufferIndex -= virtualCount;
@@ -5993,44 +5958,84 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
         bucket.length = 0;
     }
 
-    //const data = targetedSpan.text;
-//
-    //let firstText = data.substring(0, relativeInsertIndex);
-    //let lastText = data.substring(relativeInsertIndex);
-//
-    //let nextLineSpans = lineStringCache_colorMap[next_ringBufferIndex];
-    //if (nextLineSpans.length > 0) {
-    //    nextLineSpans.length = 1;
-    //    nextLineSpans[0].text = spanText + lastText;
-    //    nextLineSpans[0].color = targetedSpan.color;
-    //}
-    //else {
-    //    nextLineSpans.push({ text: lastText, color: targetedSpan.color });
-    //}
-//
-    //lineSpans[targetedSpanIndex].text = firstText;
-//
-    //for (let i = targetedSpanIndex + 1; i < lineSpans.length; i++) {
-    //    nextLineSpans.push(lineSpans[i]);
-    //}
-    //lineSpans.length = targetedSpanIndex + 1;
+    let lineSpans = lineStringCache[current_ringBufferIndex];
+    if (lineSpans === undefined) {
+        Cache_lineSpans(cursor_indexLine, current_ringBufferIndex);
+        lineSpans = lineStringCache[current_ringBufferIndex];
+    }
 
-    //// move tail to head?
-    //nextLineSpans.unshift(nextLineSpans.pop());
+    {
+        if (lineSpans === undefined) {
+            return;
+        }
 
+        // 2. Determine the column position where the *first character of this edit burst* began
+        // We use indexColumn minus the absolute total length of characters typed in this current edit session
+        const editStartColumn = cursor_indexColumn;// - cursor_editLength_characters;
+        
+        // Find the precise column location of the characters we are about to insert right now
+        const currentEditColumn = editStartColumn;// + cursor_edit_eventCount_drawingStateContinuationValue;
+
+        let runningColumnIdx = 0;
+
+        // 3. Scan the cached spans to find where currentEditColumn lands
+        for (let i = 0; i < lineSpans.length; i++) {
+            const span = lineSpans[i];
+            const spanLength = span.text.length;
+
+            // If the cursor lands completely inside this span, or exactly on its trailing right edge
+            if (currentEditColumn >= runningColumnIdx && currentEditColumn <= runningColumnIdx + spanLength) {
+                targetedSpan = span;
+                targetedSpanIndex = i;
+                relativeInsertIndex = currentEditColumn - runningColumnIdx;
+                
+                // If the cursor hits exactly between two spans, your rule dictates targeting 
+                // the left span at its trailing length index. We break early to lock onto it.
+                break;
+            }
+            runningColumnIdx += spanLength;
+        }
+    }
+
+    const data = targetedSpan.text;
+
+    let firstText = data.substring(0, relativeInsertIndex);
+    let lastText = data.substring(relativeInsertIndex);
+
+    let nextLineSpans = lineStringCache[next_ringBufferIndex];
+    if (nextLineSpans === undefined) {
+        Cache_lineSpans(cursor_indexLine + 1, next_ringBufferIndex);
+        nextLineSpans = lineStringCache[next_ringBufferIndex];
+    }
+
+    if (nextLineSpans.length > 0) {
+        nextLineSpans.length = 1;
+        nextLineSpans[0].text = /*spanText + */lastText;
+        nextLineSpans[0].color = targetedSpan.color;
+    }
+    else {
+        nextLineSpans.push({ text: lastText, color: targetedSpan.color });
+    }
+
+    lineSpans[targetedSpanIndex].text = firstText;
+
+    for (let i = targetedSpanIndex + 1; i < lineSpans.length; i++) {
+        nextLineSpans.push(lineSpans[i]);
+    }
+    lineSpans.length = targetedSpanIndex + 1;
+
+    // move tail to head?
+    nextLineSpans.unshift(nextLineSpans.pop());
 
     // Prior to returning from this function restore the original 'indexLine', and 'indexColumn'. (2 of 2)
     cursor_indexLine = remember_cursorIndexLine;
     cursor_indexColumn = remember_cursorIndexColumn;
 
-
-
-
-
-    
-
     drawGutter_Width(cursor_edit_eventCount_drawn + lineEndPositionList_count);
     render_do_Scroll_doNotDecode();
+
+    render_do_RedrawLineFromSpanArray(current_ringBufferIndex, lineSpans);
+    render_do_RedrawLineFromSpanArray(next_ringBufferIndex, nextLineSpans);
 }
 
 function render_do_RemoveSelection() {
