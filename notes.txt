@@ -184,7 +184,7 @@ These have a tight cuff on the bottom at the ankle and it is gonna stop the bloo
     - [x] simple
     - [ ] complex
 - [ ] RemoveTextNoBatching
-    - [ ] simple
+    - [x] simple
     - [ ] complex
 
 

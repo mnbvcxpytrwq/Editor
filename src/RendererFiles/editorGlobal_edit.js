@@ -5890,9 +5890,6 @@ function render_do_RemoveSelection() {
     let smallLineAndColumnIndices_indexLine = editret_RemoveSelection_smallLineAndColumnIndices_small_indexLine;
     let smallLineAndColumnIndices_indexColumn = editret_RemoveSelection_smallLineAndColumnIndices_small_indexColumn;
 
-    ///////////
-    ///////////
-
     let original_edit_length = cursor_editLength_characters;
     cursor_editLength_characters = 0;
 
@@ -5915,13 +5912,7 @@ function render_do_RemoveSelection() {
     // Count line width after the edit? Probably not?
 
     if (linesRemovedCount === 0) {
-        //
-        // 'cursor_selectionIndexAnchorColumnVISUAL' is 0???
-        //
-        //cursor_editLengthVisual = Math.abs(cursor_selectionIndexEndColumnVISUAL - cursor_selectionIndexAnchorColumnVISUAL);
-
         ret_getLineAndColumnIndices_raw(largePosition);
-        let largeLineAndColumnIndices_indexLine = ret_getLineAndColumnIndices_indexLine;
         let largeLineAndColumnIndices_indexColumn = ret_getLineAndColumnIndices_indexColumn;
 
         ret_getLineBoundaryPositions_raw(smallLineAndColumnIndices_indexLine);
@@ -5936,13 +5927,7 @@ function render_do_RemoveSelection() {
         let large_columnVisual = ret_getIndexFromX_visualColumns;
 
         cursor_editLengthVisual += large_columnVisual - small_columnVisual;
-        //cursorVisualColumnIndex = small_columnVisual;
-
-        //ret_getIndexFromColumn_RESET();
     }
-
-    let finalLineEndPosition = lineEndPositionList_data[cursor_indexLine + linesRemovedCount];
-    let largestDrawnIndexLine = virtualIndexLine + virtualCount - 1;
 
     // 5 stages
     // ========
@@ -5985,9 +5970,14 @@ function render_do_RemoveSelection() {
         else smallLineSpans_RINGBUFFERINDEX = (smallLineSpans_RINGBUFFERINDEX + ringBuffer_indexZero) % virtualCount;
         //if (activeLine_ringBufferIndex < 0) { return; } // line is not in viewport
         
-        if (smallLineSpans_RINGBUFFERINDEX >= 0) { // line IS not in viewport
+        if (smallLineSpans_RINGBUFFERINDEX >= 0) { // line IS in viewport
 
             let lineSpans = lineStringCache[smallLineSpans_RINGBUFFERINDEX];
+            if (lineSpans === undefined) {
+                Cache_lineSpans(activeLine, smallLineSpans_RINGBUFFERINDEX);
+                lineSpans = lineStringCache[smallLineSpans_RINGBUFFERINDEX];
+            }
+
             smallLineSpans = lineSpans;
 
             // 2. Determine the column position where the *first character of this edit burst* began
@@ -6438,6 +6428,10 @@ function render_do_RemoveSelection() {
             // it did
             // I gotta flip my laundry
             // k I need to have an example that will bring text into view after the removal and get that to work
+            //
+            // ^^How odd, I'm actually waiting on my laundry to finish drying right now and the previous comments were written far in the past.
+            // I wonder if maybe I just do laundry on a regular basis and that this happening is actually rather likely.
+            //
             //render_do_Scroll();
         }
     }
@@ -6455,10 +6449,12 @@ function render_do_RemoveSelection() {
     cursor_editLength_characters = original_edit_length;
 
     if (!shouldSkipSpecificRecache) {
-        // 6. Request a canvas redraw layout frame pass to force the changes onto the screen
-        render_do_RedrawCacheAsIs();
-        //EDI_render_TextContent();
-        //EDI_render_Cursor();
+        if (linesRemovedCount === 0) {
+            render_do_RedrawLineFromSpanArray(smallLineSpans_RINGBUFFERINDEX, smallLineSpans);
+        }
+        else {
+            render_do_RedrawCacheAsIs();
+        }
     }
     else {
         render_force_fullscreen_redraw();
