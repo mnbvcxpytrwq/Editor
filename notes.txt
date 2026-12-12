@@ -318,6 +318,8 @@ As in, I don't know how I'll solve any "line shifting" so it is important to get
 I'm thinking I'll literally just have some other function than 'render_do_RedrawLineFromSpanArray'
 where you not only do the logic of 'render_do_RedrawLineFromSpanArray' but you also redraw as if someone scrolled but with a lineIndex offset or a ringBuffer offset of the lines removed.
 
+====
 
+did 55 lb dumbbells for 7 reps on flat dumbbell today
 
 
