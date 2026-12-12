@@ -348,12 +348,12 @@ let lineStringCache = [];
 /**
  * (related: 'tokenColors')
  * 
- * lineStringCache_colorMap[ringBufferIndex] => Array that contains every possible syntax highlighting color.
- * lineStringCache_colorMap[ringBufferIndex][0] => Array that contains every Span on that line of text that has syntax highlighting color of "default text"
+ * mapRingBufferIndex_toMapTokenColorStyleId[ringBufferIndex] => Array that contains every possible syntax highlighting color (and is scoped specifically to that line of text only).
+ * mapRingBufferIndex_toMapTokenColorStyleId[ringBufferIndex][0] => Array that contains every Span on that line of text that has syntax highlighting color of "default text"
  * 
  * @type {Array<Array<Array<Span>>>}
  */
-let lineStringCache_colorMap = [];//ringBuffer[slot][styleId];
+let mapRingBufferIndex_toMapTokenColorStyleId = [];//ringBuffer[slot][styleId];
 
 let line_NUMBER_StringCache = [];
 
@@ -3963,7 +3963,7 @@ function resizeCanvases(heightIsUnchanged) {
 
     if (!heightIsUnchanged) {
         lineStringCache = new Array(virtualCount);
-        lineStringCache_colorMap = new Array(virtualCount);
+        mapRingBufferIndex_toMapTokenColorStyleId = new Array(virtualCount);
         line_NUMBER_StringCache = new Array(virtualCount);
 
         const local_virtualCount = virtualCount;
@@ -3974,7 +3974,7 @@ function resizeCanvases(heightIsUnchanged) {
             for (let j = 0; j < 9; j++) {
                 colorsMap.push([]);
             }
-            lineStringCache_colorMap[i] = colorsMap;
+            mapRingBufferIndex_toMapTokenColorStyleId[i] = colorsMap;
         }
     }
 
@@ -4251,7 +4251,7 @@ function render_do_Scroll() {
     const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
 
     //const cache = lineStringCache;
-    const cache_Line_ColorMap = lineStringCache_colorMap;
+    const cache_Line_ColorMap = mapRingBufferIndex_toMapTokenColorStyleId;
     const cacheNUMBERS = line_NUMBER_StringCache;
     
     const original_vertical = -(lastReadNumber_scrollTop % local_lineHeight);
@@ -4360,7 +4360,7 @@ function render_do_Scroll_doNotDecode() {
     const view_upperLineIndexExclusive = local_currVli + local_virtualCount;
 
     //const cache = lineStringCache;
-    const cache_Line_ColorMap = lineStringCache_colorMap;
+    const cache_Line_ColorMap = mapRingBufferIndex_toMapTokenColorStyleId;
     const cacheNUMBERS = line_NUMBER_StringCache;
     
     const original_vertical = -(lastReadNumber_scrollTop % local_lineHeight);
@@ -4632,7 +4632,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
     const new_loopLimit = loopLimit_argument;
 
     const local_virtualCount = virtualCount;
-    const cache_Line_ColorMap = lineStringCache_colorMap;
+    const l_mapRingBufferIndex_toMapTokenColorStyleId = mapRingBufferIndex_toMapTokenColorStyleId;
     const cacheNUMBERS = line_NUMBER_StringCache;
     const local_bytes = textByteList_bytes;
     const local_styles = styleBuffer;
@@ -4652,10 +4652,10 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
             ringBufferIndex = 0;
         }
 
-        const colorsMap = cache_Line_ColorMap[ringBufferIndex];
+        const mapTokenColorStyleId_toArrayOfSpan = l_mapRingBufferIndex_toMapTokenColorStyleId[ringBufferIndex];
 
         for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
-            const bucket = colorsMap[colorsMapIndex];
+            const bucket = mapTokenColorStyleId_toArrayOfSpan[colorsMapIndex];
             const bucketLen = bucket.length;
 
             for (let b = 0; b < bucketLen; b++) {
@@ -4786,7 +4786,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                         outStr = String.fromCharCode.apply(null, local_charBuffer.subarray(0, bufIdx));
                     }
 
-                    colorsMap[initialStyleId].push(
+                    mapTokenColorStyleId_toArrayOfSpan[initialStyleId].push(
                         acquireSpan_scroll(
                             outStr,
                             countDrawnCharacters * local_characterWidth
@@ -4802,7 +4802,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
 }
 
 function spanPool_reclaimAllBeforeSetText() {
-  const cache_Line_ColorMap = lineStringCache_colorMap;
+  const cache_Line_ColorMap = mapRingBufferIndex_toMapTokenColorStyleId;
   const local_virtualCount = virtualCount;
 
   for (let v = 0; v < local_virtualCount; v++) {
@@ -4847,7 +4847,7 @@ function spanPool_trimSurplusAfterSetText() {
 }
 
 function spanPool_resetForFileChange() {
-  const cache_Line_ColorMap = lineStringCache_colorMap;
+  const cache_Line_ColorMap = mapRingBufferIndex_toMapTokenColorStyleId;
   const local_virtualCount = virtualCount;
 
   const MAX_SPAN_POOL_SIZE = virtualCount * 10;
@@ -5861,7 +5861,7 @@ function render_do_EnterKey() {
 
 function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBufferIndex) {
     let loop_ringBufferIndex = final_ringBufferIndex;
-    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+    let final_lineSpans = mapRingBufferIndex_toMapTokenColorStyleId[final_ringBufferIndex];
 
     while (true) {
         let previous_ringBufferIndex = loop_ringBufferIndex - 1;
@@ -5869,7 +5869,7 @@ function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBuffe
             previous_ringBufferIndex = virtualCount - 1;
         }
 
-        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+        mapRingBufferIndex_toMapTokenColorStyleId[loop_ringBufferIndex] = mapRingBufferIndex_toMapTokenColorStyleId[previous_ringBufferIndex];
 
         if (previous_ringBufferIndex === current_ringBufferIndex) {
             break;
@@ -5878,9 +5878,9 @@ function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBuffe
         loop_ringBufferIndex = previous_ringBufferIndex;
     }
 
-    lineStringCache_colorMap[current_ringBufferIndex] = final_lineSpans;
+    mapRingBufferIndex_toMapTokenColorStyleId[current_ringBufferIndex] = final_lineSpans;
 
-    const currentLineSpans_colorMap = lineStringCache_colorMap[current_ringBufferIndex];
+    const currentLineSpans_colorMap = mapRingBufferIndex_toMapTokenColorStyleId[current_ringBufferIndex];
     for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
         const bucket = currentLineSpans_colorMap[colorsMapIndex];
         const bucketLen = bucket.length;
@@ -5896,7 +5896,7 @@ function render_do_EnterKey_StartOfLine(current_ringBufferIndex, final_ringBuffe
 
 function render_do_EnterKey_EndOfLine(current_ringBufferIndex, final_ringBufferIndex) {
     let loop_ringBufferIndex = final_ringBufferIndex;
-    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+    let final_lineSpans = mapRingBufferIndex_toMapTokenColorStyleId[final_ringBufferIndex];
 
     let next_ringBufferIndex = current_ringBufferIndex + 1;
     if (next_ringBufferIndex >= virtualCount) {
@@ -5909,13 +5909,13 @@ function render_do_EnterKey_EndOfLine(current_ringBufferIndex, final_ringBufferI
             previous_ringBufferIndex = virtualCount - 1;
         }
 
-        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+        mapRingBufferIndex_toMapTokenColorStyleId[loop_ringBufferIndex] = mapRingBufferIndex_toMapTokenColorStyleId[previous_ringBufferIndex];
 
         loop_ringBufferIndex = previous_ringBufferIndex;
     }
 
-    lineStringCache_colorMap[next_ringBufferIndex] = final_lineSpans;
-    const nextLineSpans = lineStringCache_colorMap[current_ringBufferIndex];
+    mapRingBufferIndex_toMapTokenColorStyleId[next_ringBufferIndex] = final_lineSpans;
+    const nextLineSpans = mapRingBufferIndex_toMapTokenColorStyleId[current_ringBufferIndex];
     for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
         const bucket = nextLineSpans[colorsMapIndex];
         const bucketLen = bucket.length;
@@ -5958,7 +5958,7 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
         next_ringBufferIndex -= virtualCount;
     }
 
-    let final_lineSpans = lineStringCache_colorMap[final_ringBufferIndex];
+    let final_lineSpans = mapRingBufferIndex_toMapTokenColorStyleId[final_ringBufferIndex];
 
     let loop_ringBufferIndex = final_ringBufferIndex;
 
@@ -5968,13 +5968,13 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
             previous_ringBufferIndex = virtualCount - 1;
         }
 
-        lineStringCache_colorMap[loop_ringBufferIndex] = lineStringCache_colorMap[previous_ringBufferIndex];
+        mapRingBufferIndex_toMapTokenColorStyleId[loop_ringBufferIndex] = mapRingBufferIndex_toMapTokenColorStyleId[previous_ringBufferIndex];
 
         loop_ringBufferIndex = previous_ringBufferIndex;
     }
 
-    lineStringCache_colorMap[next_ringBufferIndex] = final_lineSpans;
-    const nextLineSpans_colorMap = lineStringCache_colorMap[next_ringBufferIndex];
+    mapRingBufferIndex_toMapTokenColorStyleId[next_ringBufferIndex] = final_lineSpans;
+    const nextLineSpans_colorMap = mapRingBufferIndex_toMapTokenColorStyleId[next_ringBufferIndex];
     for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
         const bucket = nextLineSpans_colorMap[colorsMapIndex];
         const bucketLen = bucket.length;
@@ -5984,7 +5984,7 @@ function render_do_EnterKey_AmongALine(current_ringBufferIndex, final_ringBuffer
         bucket.length = 0;
     }
 
-    const currentLineSpans_colorMap = lineStringCache_colorMap[current_ringBufferIndex];
+    const currentLineSpans_colorMap = mapRingBufferIndex_toMapTokenColorStyleId[current_ringBufferIndex];
     for (let colorsMapIndex = 0; colorsMapIndex < 9; colorsMapIndex++) {
         const bucket = currentLineSpans_colorMap[colorsMapIndex];
         const bucketLen = bucket.length;
