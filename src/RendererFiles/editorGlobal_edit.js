@@ -4597,7 +4597,7 @@ function acquireSpan_scroll(text, xCoord) {
     span.xCoord = xCoord;
     return span;
   }
-  return { text, color, xCoord };
+  return { text, color: '', xCoord };
 }
 
 /**
