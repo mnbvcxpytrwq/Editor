@@ -405,3 +405,7 @@ Object literals are totally fine if acquireSpan stays the only factory and you t
 
 If you want to push this further, tell me whether spans live only for the visible viewport or across the whole file, and I can sketch the cleanest layout/reset structure for it.
 
+=====
+
+Neon lights started playing while I was doing the lat pulldowns I felt so hyped up I'm just playing it on loop right now.
+

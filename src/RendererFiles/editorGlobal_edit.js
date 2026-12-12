@@ -340,10 +340,19 @@ let textByteList_capacity = 0;
 let textByteList_bytes = new Uint8Array(textByteList_capacity);
 
 /**
+ * @type {Span[]}
+ * 
  * Each entry needs to have at least 1 "span" with a text value of at least an empty string (i.e.: length must be at least 1).
  */
 let lineStringCache = [];
-/** Do not overlap the entries of this with 'lineStringCache' because this only has 2 fields, not 3, unless that doesn't matter for deoptimization scenarios or something idk */
+/**
+ * (related: 'tokenColors')
+ * 
+ * lineStringCache_colorMap[ringBufferIndex] => Array that contains every possible syntax highlighting color.
+ * lineStringCache_colorMap[ringBufferIndex][0] => Array that contains every Span on that line of text that has syntax highlighting color of "default text"
+ * 
+ * @type {Array<Array<Array<Span>>>}
+ */
 let lineStringCache_colorMap = [];//ringBuffer[slot][styleId];
 
 let line_NUMBER_StringCache = [];
@@ -404,8 +413,19 @@ export let EDI_characterWidth = 8;
  */
 const charBuffer = new Uint16Array(2048 /*chunkSize*/);
 
+/**
+ * @type {Span[]}
+ */
 const spanPool = [];
 let spanPoolCount = 0;
+
+class Span {
+  constructor(text, xCoord, color) {
+    this.text = text;
+    this.xCoord = xCoord;
+    this.color = color;
+  }
+}
 
 /**
  * Google AI: "I want to make a Custom TextDecoder" (oops, I broke everything I shoulda ran it first lol hold on)
@@ -4564,15 +4584,34 @@ function render_do_RedrawCacheAsIs() {
     }
 }
 
-// Helper to acquire a span object (or allocate only when the pool is empty)
-function acquireSpan(text, xCoord) {
+/**
+ * Helper to acquire a span object (or allocate only when the pool is empty)
+ * 
+ * TODO: explanation
+ */
+function acquireSpan_scroll(text, xCoord) {
   if (spanPoolCount > 0) {
     const span = spanPool[--spanPoolCount];
     span.text = text;
+    // The .color field still exists, it is just ignored when scrolling. This lets the edits override what is shown on screen more sensibly.
     span.xCoord = xCoord;
     return span;
   }
-  return { text, xCoord };
+  return { text, color, xCoord };
+}
+
+/**
+ * TODO: explanation
+ */
+function acquireSpan_edit(text, xCoord, color) {
+  if (spanPoolCount > 0) {
+    const span = spanPool[--spanPoolCount];
+    span.text = text;
+    span.color = color;
+    span.xCoord = xCoord;
+    return span;
+  }
+  return { text, color, xCoord };
 }
 
 /**
@@ -4748,7 +4787,7 @@ function new_decodeLineTokens(new_lowerBound, loopLimit_argument, view_startLine
                     }
 
                     colorsMap[initialStyleId].push(
-                        acquireSpan(
+                        acquireSpan_scroll(
                             outStr,
                             countDrawnCharacters * local_characterWidth
                         )
@@ -4890,9 +4929,6 @@ function Cache_lineSpans(indexLine, ringBufferIndex) {
         // remove bound checks
         const safeLineEnd = new_lineEnd < maxStyleLen ? new_lineEnd : maxStyleLen;
 
-        ///** @type {number} spanIndex - The span index to write to */
-        let spanIndex = 0;
-
         let innerI = new_lineStart;
         let col = 0; // Completely local counter now, no object tracking property needed!
 
@@ -4971,20 +5007,20 @@ function Cache_lineSpans(indexLine, ringBufferIndex) {
             }
 
             //// Write token output directly into your line spans array record
-            lineSpans.push({
-                text: outStr,
-                color: local_tokenColors[initialStyleId],
-                xCoord: countDrawnCharacters * local_characterWidth,
-            });
+            lineSpans.push(acquireSpan_edit(
+                outStr,
+                local_tokenColors[initialStyleId],
+                countDrawnCharacters * local_characterWidth,
+            ));
             countDrawnCharacters += outStr.length;
         }
     }
     else { // IF THE LINE IS COMPLETELY EMPTY (0 Bytes)
-        lineSpans.push({
-            text: '',
-            color: local_tokenColors[0],
-            xCoord: countDrawnCharacters * local_characterWidth,
-        });
+        lineSpans.push(acquireSpan_edit(
+            '',
+            local_tokenColors[0],
+            countDrawnCharacters * local_characterWidth,
+        ));
         // countDrawnCharacters += outStr.length; (this case is 0 so commenting it out, but including comment for pattern's sake)
     }
 }
